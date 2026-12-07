@@ -2,8 +2,8 @@
 #include "BMP_types.h"
 #include "LCD_GUI.h"
 #include "LCD_Touch.h"
+#include "LCD_general.h"
 #include "_timer.h"
-#include "color_palett.h"
 #include "error.h"
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
@@ -12,6 +12,7 @@
 #include "init.h"
 #include "input.h" /* ask_transport, init_input */
 #include "lcd.h"
+#include "rle8.h"
 #include "stm32f429xx.h"
 #include "usb_clock_config.h"
 #include <timer.h>
@@ -137,8 +138,6 @@ void test_nxt_color() {
       lcdPrintS("Farbe");
       lcdPrintInt(i);
       lcdPrintS(": ");
-      RGBTRIPLE color = nxt_color();
-      print_color(color);
       lcdPrintlnS(" ");
    }
 }
@@ -159,7 +158,6 @@ void test_pallet() {
    lcdGotoXY(0, 0);
 
    read_colors(color_count);
-   RGBTRIPLE *pallet = get_pallet();
 
    lcdPrintS("Anzahl Farben:");
    lcdPrintInt(color_count);
@@ -169,9 +167,26 @@ void test_pallet() {
       lcdPrintS("Farbe");
       lcdPrintInt(i);
       lcdPrintS(": ");
-      print_color(pallet[i]);
       lcdPrintlnS(" ");
    }
+}
+
+void test_draw_pallet() {
+   test_init();
+   open_nxt_file();
+
+   read_hdrs();
+   BITMAPFILEHEADER file_hdr;
+   BITMAPINFOHEADER info_hdr;
+
+   get_file_hdr(&file_hdr);
+   get_info_hdr(&info_hdr);
+   uint8_t color_count = info_hdr.biClrUsed;
+
+   GUI_clear(65535);
+   lcdGotoXY(0, 0);
+
+   read_colors(color_count);
 }
 
 void test_print_color() {
@@ -187,4 +202,4 @@ void test_print_color() {
    print_color(color);
 }
 
-void test_main() { test_pallet(); }
+void test_main() { test_draw_pallet(); }

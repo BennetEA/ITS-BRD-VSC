@@ -26,8 +26,11 @@
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
+#include "headers.h"
 #include "init.h"
 #include "input.h" /* ask_transport, init_input */
+#include "lcd.h"
+#include "rle8.h"
 #include "test.h"
 #include "usb_clock_config.h"
 #include <timer.h>
@@ -35,9 +38,35 @@
 /**
  * @brief  Main program
  * @param  None
- * @retval None
+x * @retval None
  */
-int main(void) { 
-  test_main();
+
+int main(void) {
+   initITSboard();
+   switch_to_168_MHz();
+   initTimer();
+   GUI_init(DEFAULT_BRIGHTNESS);
+   TP_Init(false);
+   if (!checkVersionFlashFonts()) {
+      Error_Handler();
+   }
+   transport_t transport = ask_transport();
+   init_input(transport);
+
+   BITMAPFILEHEADER file_hdr;
+   BITMAPINFOHEADER info_hdr;
+
+   while (1) {
+      open_nxt_file();
+
+      read_hdrs();
+      get_file_hdr(&file_hdr);
+      get_info_hdr(&info_hdr);
+
+      read_colors(info_hdr.biClrUsed);
+
+      decode_rle8();
+   }
 }
+
 // EOF

@@ -224,9 +224,9 @@ project:
         - file: Src/usbd_cdc_if.c
         - file: Src/usbd_conf.c
         - file: Src/usbd_desc.c
-        - file: Src/color_palett.c 
         - file: Src/test.c
         - file: Src/_timer.c
+        - file: Src/rle8.c
 
 
   components:
