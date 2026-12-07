@@ -13,6 +13,7 @@
 
 static RGBQUAD pallet[256];
 static uint8_t size;
+static uint16_t line[LCD_WIDTH];
 
 RGBQUAD nxt_color() {
    RGBQUAD color;
@@ -48,6 +49,7 @@ void decode_rle8(void) {
          switch (value) {
          case 0:
             coord.x = 0;
+            GUI_WriteLine(coord, LCD_WIDTH, line);
             coord.y--;
             break;
 
@@ -76,16 +78,13 @@ COLOR rgb888_to_rgb565(RGBQUAD val) {
 }
 void decode_encoded(int count, int value, Coordinate *coord) {
    for (int i = 0; i < count; i++) {
-      COLOR color = rgb888_to_rgb565(pallet[value]);
-      GUI_drawPoint(*coord, color, DOT_PIXEL_1X1, DOT_FILL_AROUND);
-      coord->x += 1;
+      line[coord->x++] = rgb888_to_rgb565(pallet[value]);
    }
 }
 
 void decode_absolute(int value, Coordinate *coord) {
    for (int i = 0; i < value; i++) {
-      COLOR color = rgb888_to_rgb565(pallet[nxt_chr()]);
-      GUI_drawPoint(*coord, color, DOT_PIXEL_1X1, DOT_FILL_AROUND);
+      line[coord->x++] = rgb888_to_rgb565(pallet[nxt_chr()]);
    }
 }
 
