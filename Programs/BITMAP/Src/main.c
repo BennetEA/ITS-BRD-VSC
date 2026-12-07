@@ -52,20 +52,23 @@ int main(void) {
    }
    transport_t transport = ask_transport();
    init_input(transport);
+   show_s5_hint();
 
    BITMAPFILEHEADER file_hdr;
    BITMAPINFOHEADER info_hdr;
 
    while (1) {
-      open_nxt_file();
-
-      read_hdrs();
+      if (EOK != input_file_header()) {
+         wait_for_s_i(BUTTON_S5);
+      }
       get_file_hdr(&file_hdr);
       get_info_hdr(&info_hdr);
+      get_scale(info_hdr.biWidth, info_hdr.biHeight);
 
       read_colors(info_hdr.biClrUsed);
 
       decode_rle8();
+      wait_for_s_i(BUTTON_S5);
    }
 }
 

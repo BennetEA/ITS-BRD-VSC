@@ -6,14 +6,21 @@
 #include "errorhandler.h"
 #include "exception.h"
 #include "input.h"
+#include "usbd_def.h"
 #include <stdint.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define COLOR_BYTE_SIZE
 
 static RGBQUAD pallet[256];
 static uint8_t size;
 static uint16_t line[LCD_WIDTH];
+
+static RGBSUM pixel_sum[LCD_WIDTH];
+static int scale;
+static int x;
+static int y;
 
 RGBQUAD nxt_color() {
    RGBQUAD color;
@@ -36,7 +43,16 @@ void read_colors(uint8_t count) {
    size = count;
 }
 
+void get_scale(int width, int height) {
+   int scale_x = (width + LCD_WIDTH - 1) / LCD_WIDTH;
+   int scale_y = (height + LCD_HEIGHT - 1) / LCD_HEIGHT;
+
+   scale = MAX(scale_x, scale_y);
+}
+
 void decode_rle8(void) {
+   GUI_clear(BLACK);
+
    Coordinate coord = {0, LCD_HEIGHT - 1};
 
    while (1) {
@@ -49,11 +65,28 @@ void decode_rle8(void) {
          switch (value) {
          case 0:
             coord.x = 0;
-            GUI_WriteLine(coord, LCD_WIDTH, line);
-            coord.y--;
+            x = 0;
+            if (++y >= scale) {
+               for (int i = 0; i < LCD_WIDTH; i++) {
+                  line[i] = sum_to_rgb565(pixel_sum[i]);
+               }
+               GUI_WriteLine(coord, LCD_WIDTH, line);
+               memset(pixel_sum, 0, sizeof(pixel_sum));
+               y = 0;
+               coord.y--;
+            }
             break;
 
          case 1:
+            while (coord.y >= 0) {
+               for (int i = 0; i < LCD_WIDTH; i++) {
+                  line[i] = sum_to_rgb565(pixel_sum[i]);
+               }
+               GUI_WriteLine(coord, LCD_WIDTH, line);
+               memset(pixel_sum, 0, sizeof(pixel_sum));
+               y = 0;
+               coord.y--;
+            }
             return;
 
          case 2:
@@ -68,23 +101,37 @@ void decode_rle8(void) {
    }
 }
 
-COLOR rgb888_to_rgb565(RGBQUAD val) {
-   COLOR color = 0;
-   color |= val.rgbRed << 8;
-   color |= val.rgbGreen << 3;
-   color |= val.rgbBlue >> 3;
+COLOR sum_to_rgb565(RGBSUM val) {
+   uint8_t red = val.red / (scale * scale);
+   uint8_t green = val.green / (scale * scale);
+   uint8_t blue = val.blue / (scale * scale);
 
-   return color;
+   return ((red >> 3) << 11) | ((green >> 2) << 5) | (blue >> 3);
 }
 void decode_encoded(int count, int value, Coordinate *coord) {
    for (int i = 0; i < count; i++) {
-      line[coord->x++] = rgb888_to_rgb565(pallet[value]);
+      pixel_sum[coord->x].red += pallet[value].rgbRed;
+      pixel_sum[coord->x].green += pallet[value].rgbGreen;
+      pixel_sum[coord->x].blue += pallet[value].rgbBlue;
+
+      if (++x >= scale) {
+         coord->x++;
+         x = 0;
+      }
    }
 }
 
 void decode_absolute(int value, Coordinate *coord) {
    for (int i = 0; i < value; i++) {
-      line[coord->x++] = rgb888_to_rgb565(pallet[nxt_chr()]);
+      int value = nxt_chr();
+      pixel_sum[coord->x].red += pallet[value].rgbRed;
+      pixel_sum[coord->x].green += pallet[value].rgbGreen;
+      pixel_sum[coord->x].blue += pallet[value].rgbBlue;
+
+      if (++x >= scale) {
+         coord->x++;
+         x = 0;
+      }
    }
 }
 
