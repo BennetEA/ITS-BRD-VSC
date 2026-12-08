@@ -42,7 +42,7 @@ x * @retval None
  */
 
 int main(void) {
-   initITSboard();
+    initITSboard();
    switch_to_168_MHz();
    initTimer();
    GUI_init(DEFAULT_BRIGHTNESS);
