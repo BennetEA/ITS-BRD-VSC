@@ -3,7 +3,6 @@
 
 #include "BMP_types.h"
 #include "LCD_general.h"
-#include "exception.h"
 #include <stdint.h>
 
 typedef struct {
@@ -13,15 +12,14 @@ typedef struct {
    uint16_t count;
 } RGBSUM;
 
-RGBQUAD nxt_color();
-void read_colors(uint16_t count);
-RGBQUAD *get_pallet();
-COLOR sum_to_rgb565(RGBSUM val);
-void get_scale(int width, int height);
-void decode_rle8();
-void decode_encoded(int count, int value);
-void decode_absolute(int value);
-void move_delta();
-void process_pixel(uint8_t color_index);
+typedef struct {
+   uint8_t count;
+   uint8_t value;
+} RleCommand;
 
-#endif // !RLE8_H
+int read_colors(uint16_t count);
+COLOR sum_to_rgb565(RGBSUM val);
+int decode_rle8(const BITMAPFILEHEADER *file_hdr,
+                const BITMAPINFOHEADER *info_hdr);
+
+#endif

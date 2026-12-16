@@ -31,18 +31,17 @@
 #include "input.h" /* ask_transport, init_input */
 #include "lcd.h"
 #include "rle8.h"
-#include "test.h"
 #include "usb_clock_config.h"
 #include <timer.h>
 
 /**
  * @brief  Main program
  * @param  None
-x * @retval None
+ * @retval None
  */
 
 int main(void) {
-    initITSboard();
+   initITSboard();
    switch_to_168_MHz();
    initTimer();
    GUI_init(DEFAULT_BRIGHTNESS);
@@ -58,16 +57,10 @@ int main(void) {
    BITMAPINFOHEADER info_hdr;
 
    while (1) {
-      if (EOK != input_file_header()) {
-         wait_for_s_i(BUTTON_S5);
+      if (input_file_header() == EOK && get_file_hdr(&file_hdr) == EOK &&
+          get_info_hdr(&info_hdr) == EOK) {
+         (void)decode_rle8(&file_hdr, &info_hdr);
       }
-      get_file_hdr(&file_hdr);
-      get_info_hdr(&info_hdr);
-      get_scale(info_hdr.biWidth, info_hdr.biHeight);
-
-      read_colors(info_hdr.biClrUsed);
-
-      decode_rle8();
       wait_for_s_i(BUTTON_S5);
    }
 }
